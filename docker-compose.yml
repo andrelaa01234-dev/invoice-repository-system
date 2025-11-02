@@ -1,0 +1,54 @@
+version: "3.9"
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: invoice_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: invoice_db
+    ports:
+      - "5432:5433"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: invoice_backend
+    restart: always
+    depends_on:
+      - postgres
+    environment:
+      NODE_ENV: development
+      PORT: 8000
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/invoice_pay?schema=public
+      JWT_SECRET: supersecretkey
+      JWT_EXPIRES_IN: 1d
+      RATE_LIMIT_WINDOW_MS: 60000
+      RATE_LIMIT_MAX_REQUESTS: 100
+      LOG_LEVEL: info
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/src
+      - /src/node_modules
+
+  frontend:
+    build: ./frontend
+    container_name: invoice_frontend
+    restart: always
+    depends_on:
+      - backend
+    environment:
+      # Point frontend to new backend port
+      VITE_BACKEND_URL: http://localhost:8000
+    ports:
+        - "5433:5432"
+    volumes:
+      - ./frontend:/src
+      - /src/node_modules
+
+volumes:
+  postgres_data:
+
